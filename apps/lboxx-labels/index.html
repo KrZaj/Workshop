@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="cs"><head><meta charset="utf-8">
+<title>Štítky na L-BOXX mini</title>
+<meta name="description" content="Label generator for 3D printed L-BOXX mini labels: SVG icons and text, two-color 3MF, STL and SVG export.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="stylesheet" href="../../shared/fonts/fonts.css">
+<script src="../../shared/dilna.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15181c);--ink:light-dark(#15181c,#eef1f4);--mute:light-dark(#59616b,#a3adb8);--line:light-dark(#ccd2d9,#3a424c);--field:light-dark(#f1f3f5,#22272d);--stage:light-dark(#0f62a8,#0c4373);--hot:#ffd400;--btn:light-dark(#0f62a8,#5fb0f5);--on:light-dark(#fff,#0a1a28);--bad:light-dark(#b3261e,#ff9d94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}h1{font-size:34px}h2{font-size:23px}
+button,select,input,textarea{font:inherit;color:inherit}
+button,.file{min-height:44px;padding:8px 14px;border:1px solid var(--line);border-radius:6px;background:var(--bg);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button:hover,.file:hover{border-color:var(--btn)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--btn);color:var(--on);border-color:var(--btn);font-weight:600}
+[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible,.file:focus-within{outline:3px solid var(--hot);outline-offset:2px}
+input:not([type=checkbox],[type=range],[type=color],[type=file]),select,textarea{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+textarea{resize:vertical}input[type=color]{width:52px;height:44px;padding:3px;border:1px solid var(--line);border-radius:6px;background:var(--field)}
+input[type=range]{width:100%;height:32px;accent-color:var(--btn)}input[type=checkbox]{width:22px;height:22px;accent-color:var(--btn);flex:none}
+.file input{position:absolute;opacity:0;width:1px;height:1px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.mute{color:var(--mute);font-size:14px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;padding:14px 20px}
+header h1{margin-right:auto}main a{color:inherit}.home{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:inherit;font-weight:500;text-underline-offset:3px}
+.lang{display:flex}.lang button{border-radius:6px 0 0 6px}.lang button+button{border-radius:0 6px 6px 0;margin-left:-1px}
+#stage{background:var(--stage);color:#fff;padding:14px 20px 12px;position:sticky;top:0;z-index:5}
+#stage.drop{outline:4px dashed var(--hot);outline-offset:-10px}
+#view{display:block;width:100%;max-height:min(44vh,480px);touch-action:none;user-select:none}
+#three{height:min(44vh,440px);touch-action:none}#three canvas{display:block}
+#stage button{background:transparent;border-color:#ffffff80;color:#fff}#stage button[aria-pressed=true]{background:#fff;color:#0c4373}
+#view .it{cursor:grab}#msg{min-height:44px;display:flex;align-items:center;font-size:15px;flex:1 1 170px}
+#labels{display:flex;gap:10px;overflow-x:auto;padding:12px 20px;background:var(--field)}
+#labels button{flex:none;flex-direction:column;gap:4px;width:138px;padding:8px;font-size:14px}#labels svg{width:118px;display:block}
+#labels span{max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#labels button[aria-pressed=true]{background:var(--bg);color:var(--ink);border:2px solid var(--btn);padding:7px}
+</style>
+<header><a class="home" href="../../"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 8V5h6v3M3 8h18v12H3zM3 13h18"/></svg><span>Dílna</span></a><h1>Štítky na L-BOXX mini</h1><div class="row"><div class="lang" role="group" aria-label="Jazyk / Language"><button id="cs" lang="cs" aria-label="Čeština">CZ</button><button id="en" lang="en" aria-label="English">ENG</button></div><button id="undo" title="Ctrl+Z">Zpět</button><button id="redo" title="Ctrl+Shift+Z">Znovu</button><button id="save3" class="main">Stáhnout 3MF</button></div></header>
+<section id="stage" aria-label="Náhled štítku"><svg id="view" viewBox="-80 -31 160 60" role="img" aria-label="Štítek, prvky se dají přetahovat"></svg><div id="three" hidden></div>
+<div class="row"><div id="msg" role="status">Načítám knihovny…</div><button id="v2" aria-pressed="true">2D</button><button id="v3" aria-pressed="false">3D</button></div></section>
+<div id="labels" aria-label="Štítky v sadě"></div>
+<style>
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding:22px 20px 44px;max-width:1280px;margin:auto}
+@media(max-width:1000px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){main{grid-template-columns:minmax(0,1fr)}h1{font-size:30px}}
+.seg{display:flex}.seg button{flex:1;border-radius:6px 0 0 6px}.seg button+button{border-radius:0 6px 6px 0;margin-left:-1px}
+main section{display:grid;gap:14px;align-content:start}label.f{display:grid;gap:4px;font-weight:500}label.c{display:flex;gap:10px;align-items:center;min-height:44px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hv{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;align-items:center}
+#tabs button{max-width:100%;overflow:hidden}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:6px;max-height:270px;overflow-y:auto}
+#cropw{display:grid;gap:10px}#cropv{display:block;width:100%;height:240px;background:var(--field);border-radius:6px;touch-action:none;user-select:none}
+#grid button{padding:8px;min-height:48px}#grid svg{width:30px;height:30px;fill:currentColor}p{margin:0}[hidden]{display:none!important}.bad{color:var(--bad)}
+</style>
+<main>
+<section><h2>Štítek</h2>
+<label class="f">Název<input id="lname" autocomplete="off"></label>
+<div role="group" aria-label="Deska"><div style="font-weight:500;margin-bottom:6px">Deska</div><div class="seg"><button id="full">Celá</button><button id="split">Dělená</button></div><p class="mute" style="margin-top:6px">Dělená je pro L-BOXXy s výstupkem uprostřed. Volí se pro každý štítek zvlášť.</p></div>
+<div><div style="font-weight:500;margin-bottom:6px">Rozložení</div><div class="row" id="tpl"></div></div>
+<div class="row"><button id="addl">Nový štítek</button><button id="dup">Kopie</button><button id="dell">Smazat</button></div>
+<label class="file">Založit štítky z více SVG<input type="file" id="multi" accept=".svg,image/svg+xml" multiple></label>
+<p class="mute">Každý soubor dostane vlastní štítek s rozložením toho aktuálního. Název se vezme ze jména souboru.</p>
+</section>
+<section><h2>Prvek na štítku</h2>
+<div class="row" id="tabs"></div>
+<div class="row"><button id="addi">Přidat ikonu</button><button id="addt">Přidat text</button></div>
+<div id="ed" style="display:grid;gap:14px"></div>
+</section>
+<section><h2>Tisk</h2>
+<label class="f">Provedení<select id="mode"><option value="inlay">Zapuštěná grafika, dvě barvy v rovině</option><option value="raised">Vystouplá grafika</option><option value="engrave">Jen vyrytá, jedna barva</option></select></label>
+<div class="two"><label class="f"><span id="dl">Hloubka (mm)</span><input id="depth" type="number" step="0.1" min="0.2" max="1.4"></label><label class="f">Tryska (mm)<select id="nozzle"><option>0.2</option><option>0.4</option><option>0.6</option></select></label></div>
+<label class="c" id="fdw"><input type="checkbox" id="faceDown">Položit lícem na podložku</label>
+<p class="mute" id="mhint"></p>
+<div class="row"><label class="row"><input type="color" id="cb">Tělo</label><label class="row"><input type="color" id="cg">Grafika</label></div>
+<h2>Stažení</h2>
+<label class="c" id="usedw"><input type="checkbox" id="usedOnly">U dělené desky jen půlky s grafikou</label>
+<div class="row"><button id="dall" class="main">Celá sada v 3MF</button><button id="dstl">STL v zipu</button><button id="dsvg">SVG grafiky</button></div>
+<p class="mute">V 3MF jsou tělo a grafika jako dvě části jednoho objektu, s filamenty 1 a 2.</p>
+<div class="row"><button id="bk">Zálohovat sadu</button><label class="file">Načíst zálohu<input type="file" id="ld" accept=".json"></label></div>
+<p class="mute">Sada se průběžně ukládá jen v tomhle prohlížeči.</p>
+<p class="mute"><span>Tvar desky:</span> <a href="https://www.printables.com/model/783993-l-boxx-mini-side-label">L-Boxx mini side label</a> (JFKonstruiert)<span>, dělenou verzi upravil KrZaj. Licence</span> <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a><span>. Stažené štítky jsou proto jen pro nekomerční použití a při sdílení uveď autora.</span></p>
+</section>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/SVGLoader.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/clipper.js"></script>
+<script src="vendor/earcut.min.js"></script>
+<script src="vendor/opentype.min.js"></script>
+<script src="vendor/fflate.js"></script>
+<script src="plate.js"></script><script src="data.js"></script><script src="geo.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'), KEY = 'lboxx-mini-stitky', clone = o => JSON.parse(JSON.stringify(o));
+// jazyk: klíčem je český text, statické texty se posbírají jednou z HTML
+const EN = {
+"Štítky na L-BOXX mini": "L-BOXX mini labels",
+"Dílna": "Workshop",
+"Tvar desky:": "Plate shape:",
+", dělenou verzi upravil KrZaj. Licence": ", split version by KrZaj. License",
+". Stažené štítky jsou proto jen pro nekomerční použití a při sdílení uveď autora.": ". Downloaded labels are therefore for non-commercial use only, and the author must be credited when you share them.",
+"Zpět": "Undo",
+"Znovu": "Redo",
+"Stáhnout 3MF": "Download 3MF",
+"Náhled štítku": "Label preview",
+"Štítek, prvky se dají přetahovat": "Label, elements can be dragged",
+"Štítky v sadě": "Labels in the set",
+"Štítek": "Label",
+"Název": "Name",
+"Rozložení": "Layout",
+"Nový štítek": "New label",
+"Kopie": "Duplicate",
+"Smazat": "Delete",
+"Založit štítky z více SVG": "Create labels from several SVGs",
+"Každý soubor dostane vlastní štítek s rozložením toho aktuálního. Název se vezme ze jména souboru.": "Each file gets its own label with the current layout. The name comes from the file name.",
+"Prvek na štítku": "Label element",
+"Přidat ikonu": "Add icon",
+"Přidat text": "Add text",
+"Tisk": "Printing",
+"Provedení": "Style",
+"Zapuštěná grafika, dvě barvy v rovině": "Flush inlay, two colors",
+"Vystouplá grafika": "Raised graphic",
+"Jen vyrytá, jedna barva": "Engraved only, one color",
+"Hloubka (mm)": "Depth (mm)",
+"Výška (mm)": "Height (mm)",
+"Tryska (mm)": "Nozzle (mm)",
+"Položit lícem na podložku": "Place face down on the bed",
+"Tělo": "Body",
+"Grafika": "Graphic",
+"Stažení": "Download",
+"Celá sada v 3MF": "Whole set as 3MF",
+"STL v zipu": "STL in a zip",
+"SVG grafiky": "Graphic as SVG",
+"V 3MF jsou tělo a grafika jako dvě části jednoho objektu, s filamenty 1 a 2.": "In the 3MF, body and graphic are two parts of one object, using filaments 1 and 2.",
+"Zálohovat sadu": "Back up set",
+"Načíst zálohu": "Load backup",
+"Sada se průběžně ukládá jen v tomhle prohlížeči.": "The set is saved as you go, in this browser only.",
+"Ikona a text": "Icon and text",
+"Ikona a dva texty": "Icon and two texts",
+"Dvě ikony a text": "Two icons and text",
+"Jen text": "Text only",
+"Jen ikona": "Icon only",
+"Levé pole": "Left panel",
+"Střed nahoře": "Top center",
+"Pravé pole": "Right panel",
+"Grafika přesahuje štítek nebo výřez a ořízne se.": "The graphic runs past the label or cutout and will be trimmed.",
+"Červená místa jsou tenčí než tryska {n} mm. Pomůže zesílení nebo větší výška.": "Red areas are thinner than the {n} mm nozzle. Thicken them or increase the height.",
+"Prvek se na šířku nevešel, proto je nižší než nastavená výška.": "The element was too wide, so it is shorter than the set height.",
+"Prvky přetáhni myší, šipky posouvají o 0,5 mm.": "Drag elements with the mouse, arrow keys move them by 0.5 mm.",
+"Bez názvu": "Untitled",
+"Ikona": "Icon",
+"Štítek je prázdný. Přidej ikonu nebo text.": "The label is empty. Add an icon or text.",
+"Nahrát SVG": "Upload SVG",
+"Vybrat z ikon MDI": "Pick an MDI icon",
+"SVG můžeš také přetáhnout na náhled nebo vložit jako kód přes Ctrl+V.": "You can also drop an SVG on the preview or paste its code with Ctrl+V.",
+"Hledej anglicky, třeba screw": "Search, for example screw",
+"Hledat ikonu": "Search icons",
+"Písmo": "Font",
+"Vlastní": "Custom",
+"Výška ikony (mm)": "Icon height (mm)",
+"Výška velkých písmen (mm)": "Capital letter height (mm)",
+"Použít výšku na všechny ikony v sadě": "Use this height for all icons in the set",
+"Použít výšku na stejné texty v sadě": "Use this height for matching texts in the set",
+"Zesílení (mm)": "Thicken (mm)",
+"Otočení (°)": "Rotation (°)",
+"Barvy světlejší než tahle hodnota jsou díry (%)": "Colors lighter than this become holes (%)",
+"Zmenšit, když je širší než": "Shrink when wider than",
+"Největší šířka (mm)": "Maximum width (mm)",
+"Odebrat prvek": "Remove element",
+"U dělené desky jen půlky s grafikou": "For split plates, only halves with a graphic",
+"Deska": "Plate",
+"Celá": "One piece",
+"Dělená": "Split",
+"Dělená je pro L-BOXXy s výstupkem uprostřed. Volí se pro každý štítek zvlášť.": "Split is for L-BOXXes with a bump in the middle. It is set for each label separately.",
+"Dvě ikony": "Two icons",
+"Dva texty": "Two texts",
+"Nahoře vlevo": "Top left",
+"Nahoře vpravo": "Top right",
+"Grafika vede přes mezeru mezi půlkami a v tom místě se ořízne.": "The graphic crosses the gap between the halves and will be trimmed there.",
+"Oříznout": "Crop",
+"Ořez ikony": "Icon crop",
+"Táhni za okraje nebo rohy. Zbytek kresby se znovu přepočítá na nastavenou výšku.": "Drag the edges or corners. What remains is rescaled to the set height.",
+"Zleva (%)": "From left (%)",
+"Shora (%)": "From top (%)",
+"Zprava (%)": "From right (%)",
+"Zdola (%)": "From bottom (%)",
+"Zrušit ořez": "Remove crop",
+"Ve výřezu nic nezbylo. Zvětši ho nebo zruš ořez.": "Nothing is left inside the crop. Enlarge it or remove the crop.",
+"Tiskne se lícem nahoru. Horní část štítku přesahuje spodní o 15 mm, takže potřebuje podpěry.": "Prints face up. The upper part overhangs the lower one by 15 mm, so it needs supports.",
+"Lícem dolů se barvy střídají jen v prvních vrstvách a štítek nepotřebuje podpěry.": "Face down, colors only change in the first layers and the label needs no supports.",
+"Lícem dolů štítek nepotřebuje podpěry.": "Face down, the label needs no supports.",
+"Nic nenalezeno.": "Nothing found.",
+"Načítám 7 188 ikon…": "Loading 7,188 icons…",
+"Ikony se nepodařilo načíst. Zkus to znovu, nebo nahraj vlastní SVG.": "The icons could not be loaded. Try again or upload your own SVG.",
+"Vlastní písmo platí do zavření stránky.": "The custom font stays until you close the page.",
+"Písmo nejde přečíst. Zkus TTF nebo OTF.": "The font could not be read. Try TTF or OTF.",
+"Sem patří soubory SVG.": "Drop SVG files here.",
+"NOVÝ": "NEW",
+" kopie": " copy",
+"popis": "details",
+"Štítek je smazaný. Vrátíš ho tlačítkem Zpět.": "Label deleted. Use Undo to bring it back.",
+"Tažením otáčíš, kolečkem přibližuješ.": "Drag to rotate, scroll to zoom.",
+"3D náhled v tomhle prohlížeči nejde spustit. Export funguje dál.": "The 3D preview cannot run in this browser. Export still works.",
+"Uloženo: ": "Saved: ",
+"Na štítku zatím nic není.": "There is nothing on the label yet.",
+"Záloha je načtená.": "Backup loaded.",
+"Tohle není záloha štítků.": "This is not a label backup.",
+"Texty uvnitř SVG se přeskakují. V editoru je nejdřív převeď na křivky.": "Text inside the SVG is skipped. Convert it to paths in your editor first.",
+"Vložené bitmapy v SVG se přeskakují.": "Embedded bitmaps in the SVG are skipped.",
+"V SVG nejsou žádné plné tvary ani čáry.": "The SVG has no filled shapes or strokes.",
+"Tohle není platné SVG.": "This is not a valid SVG.",
+"Některé znaky tohle písmo nemá.": "This font is missing some of the characters.",
+"stitek-": "label-",
+"stitky-lboxx-mini": "lboxx-mini-labels",
+"-telo.stl": "-body.stl",
+"-grafika.stl": "-graphic.stl",
+"-zaloha": "-backup"
+};
+let lang = Dilna.lang;
+const t = s => lang === 'en' && Object.hasOwn(EN, s) ? EN[s] : s, dec = n => lang === 'en' ? String(n) : String(n).replace('.', ',');
+const STAT = []; { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, k = n.data.trim(); if (Object.hasOwn(EN, k)) STAT.push(() => { n.data = t(k); }); } document.querySelectorAll('[aria-label]').forEach(n => { const k = n.getAttribute('aria-label'); if (Object.hasOwn(EN, k)) STAT.push(() => n.setAttribute('aria-label', t(k))); }); }
+const setLang = l => { lang = l; document.documentElement.lang = l; STAT.forEach(f => f()); for (const k of ['cs', 'en']) $(k).setAttribute('aria-pressed', k === l); tpls(); Dilna.setLang(l); all(); };
+let uid = Date.now(); const nid = () => 'e' + (uid++).toString(36);
+const mdi = d => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const START = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.700 6.300a1 1 0 0 0 0 1.400l1.600 1.600a1 1 0 0 0 1.400 0l3.770-3.770a6 6 0 0 1-7.940 7.940l-6.910 6.910a2.120 2.120 0 0 1-3-3l6.910-6.910a6 6 0 0 1 7.940-7.940l-3.760 3.760z"/></svg>';
+const icon = (svg, o) => ({ id: nid(), type: 'icon', svg, thr: 85, h: 36, x: 0, y: 0, rot: 0, maxW: 46, fit: true, grow: 0, ...o });
+const text = (t, o) => ({ id: nid(), type: 'text', text: t, font: 'Barlow Condensed', h: 12, x: 0, y: 11, rot: 0, maxW: 130, fit: true, grow: 0, ...o });
+// místa na štítku: křídla vedle výřezu a pruh nad ním
+const TPL = [
+  ['Ikona a text', [['icon', { x: -48.5, y: .5, h: 36, maxW: 46 }], ['text', { x: 24, y: 11, h: 13, maxW: 92 }]]],
+  ['Ikona a dva texty', [['icon', { x: -48.5, y: .5, h: 36, maxW: 46 }], ['text', { x: 24, y: 11, h: 13, maxW: 92 }], ['text', { x: 48.5, y: -11, h: 7, maxW: 46 }]]],
+  ['Dvě ikony a text', [['icon', { x: -48.5, y: .5, h: 36, maxW: 46 }], ['icon', { x: 48.5, y: .5, h: 36, maxW: 46 }], ['text', { x: 0, y: 11, h: 9, maxW: 42 }]]],
+  ['Jen text', [['text', { x: 0, y: 11, h: 13, maxW: 132 }]]],
+  ['Jen ikona', [['icon', { x: 0, y: 11, h: 18, maxW: 100 }]]]];
+const RIGHT = { x: 37.5, y: 11, h: 13, maxW: 68 }, LEFT = { ...RIGHT, x: -37.5 };
+const TPL2 = [
+  ['Ikona a text', [['icon', { x: -48.5, y: .5, h: 36, maxW: 46 }], ['text', RIGHT]]],
+  ['Ikona a dva texty', [['icon', { x: -48.5, y: .5, h: 36, maxW: 46 }], ['text', RIGHT], ['text', { x: 48.5, y: -11, h: 7, maxW: 46 }]]],
+  ['Dvě ikony', [['icon', { x: -48.5, y: .5, h: 36, maxW: 46 }], ['icon', { x: 48.5, y: .5, h: 36, maxW: 46 }]]],
+  ['Dva texty', [['text', LEFT], ['text', RIGHT]]],
+  ['Jen ikona', [['icon', { x: -48.5, y: .5, h: 36, maxW: 46 }]]]];
+const SPOTS2 = [['Levé pole', -48.5, .5, 46], ['Nahoře vlevo', -37.5, 11, 68], ['Nahoře vpravo', 37.5, 11, 68], ['Pravé pole', 48.5, .5, 46]];
+const tplOf = () => cur().split ? TPL2 : TPL, spotsOf = () => cur().split ? SPOTS2 : SPOTS;
+const SPOTS = [['Levé pole', -48.5, .5, 46], ['Střed nahoře', 0, 11, 132], ['Pravé pole', 48.5, .5, 46]];
+const fresh = () => { const l = { id: nid(), name: 'Klíče', items: [icon(START, { x: -48.5, y: .5 }), text('KLÍČE', { x: 24, h: 13, maxW: 92 })] }; return { v: 1, cur: l.id, st: { mode: 'inlay', depth: .6, raise: .6, nozzle: .4, faceDown: true, cb: '#24272b', cg: '#f4f4f2' }, labels: [l] }; };
+const valid = s => s && s.v === 1 && Array.isArray(s.labels) && s.labels.length && s.labels.every(l => Array.isArray(l.items) && l.items.every(i => i.type === 'icon' ? typeof i.svg === 'string' : i.type === 'text' && typeof i.text === 'string')) && s.st;
+let S; try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (!valid(S)) S = fresh();
+let sel = null, past = [], future = [], last = JSON.stringify(S), is3 = false, G, MD = null;
+const cur = () => S.labels.find(l => l.id === S.cur) || (S.cur = S.labels[0].id, S.labels[0]);
+const it = () => { const l = cur(); return l.items.find(i => i.id === sel) || l.items[0]; };
+const say = (m, bad) => { $('msg').textContent = t(m); $('msg').style.fontWeight = bad ? 600 : 400; };
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const commit = () => { const j = JSON.stringify(S); if (j !== last) { past.push(last); if (past.length > 80) past.shift(); future = []; last = j; store(); thumbs(); hist(); } };
+const hist = () => { $('undo').disabled = !past.length; $('redo').disabled = !future.length; };
+const jump = (a, b) => { if (!a.length) return; b.push(last); last = a.pop(); S = JSON.parse(last); store(); all(); };
+
+const cols = () => [S.st.cb, S.st.cg].map(c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#888888');
+const draw = () => {
+  const l = cur(), st = S.st, [b, g] = cols(); G = Geo.label(l, +st.nozzle); const s = Geo.S, ink = st.mode === 'engrave' ? '#00000066' : g;
+  const i = it(), k = l.items.indexOf(i), bb = k >= 0 && G.parts[k].b;
+  $('view').innerHTML = ``
+    + Geo.halves(l, G.g, st).map(q => q.on ? `<path d="${q.d}" fill="#0003" transform="translate(1.2 1.6)"/><path d="${q.d}" fill="${b}" stroke="#ffffff55" stroke-width=".25"/>` : `<path d="${q.d}" fill="${b}" fill-opacity=".18" stroke="#ffffffaa" stroke-width=".3" stroke-dasharray="1.6 1.2"/>`).join('')
+    + `<path d="${Geo.d(G.g)}" fill="${ink}" fill-rule="evenodd"/>` + (G.thinA > .05 ? `<path d="${Geo.d(G.thin)}" fill="#ff3b30" stroke="#ff3b30" stroke-width=".25"/>` : '')
+    + l.items.map((q, j) => { const r = G.parts[j].b; return r ? `<rect class="it" data-i="${esc(q.id)}" x="${r.x0 / s - 1}" y="${-r.y1 / s - 1}" width="${(r.x1 - r.x0) / s + 2}" height="${(r.y1 - r.y0) / s + 2}" fill="transparent" ${q === i ? 'stroke="#ffd400" stroke-width=".4" stroke-dasharray="1.4 1"' : ''}/>` : ''; }).join('')
+    + (bb ? `<text x="${bb.x0 / s - 1}" y="${-bb.y0 / s + 4.6}" font-size="3" fill="#ffd400" stroke="#0008" stroke-width=".5" paint-order="stroke">${dec(G.parts[k].h.toFixed(1))} mm</text>` : '');
+  const notes = G.parts.map(p => p.note).filter(Boolean), shr = l.items.filter((q, j) => G.parts[j].h && G.parts[j].h < q.h - .05);
+  if (notes.length) say(notes[0], 1);
+  else if (G.gap) say('Grafika vede přes mezeru mezi půlkami a v tom místě se ořízne.', 1);
+  else if (G.clipped) say('Grafika přesahuje štítek nebo výřez a ořízne se.', 1);
+  else if (G.thinA > .05) say(t('Červená místa jsou tenčí než tryska {n} mm. Pomůže zesílení nebo větší výška.').replace('{n}', dec(st.nozzle)), 1);
+  else if (shr.length) say('Prvek se na šířku nevešel, proto je nižší než nastavená výška.', 1);
+  else say('Prvky přetáhni myší, šipky posouvají o 0,5 mm.');
+  if (is3) build3();
+};
+const thumbs = () => { $('labels').innerHTML = S.labels.map(l => { const g = l.id === S.cur && G ? G.g : Geo.label(l, .4).g, [b, c] = cols(); return `<button data-l="${esc(l.id)}" aria-pressed="${l.id === S.cur}"><svg viewBox="-76 -27.500 152 54" aria-hidden="true">${Geo.halves(l, g, S.st).map(q => `<path d="${q.d}" fill="${b}"${q.on ? '' : ' fill-opacity=".18"'}/>`).join('')}<path d="${Geo.d(g, 2)}" fill="${S.st.mode === 'engrave' ? '#0008' : c}" fill-rule="evenodd"/></svg><span>${esc(l.name || t('Bez názvu'))}</span></button>`; }).join(''); };
+
+const num = (id, cap, v, min, max, step) => `<label class="f">${t(cap)}<span class="hv"><input type="range" id="${id}-r" data-k="${id}" min="${min}" max="${max}" step="${step}" value="${+v}" aria-label="${t(cap)}"><input type="number" id="${id}" data-k="${id}" min="${min}" max="${max}" step="${step}" value="${+v}"></span></label>`;
+let cropOn = false, cd = null; const FULL = [0, 0, 1, 1], SIDES = ['Zleva (%)', 'Shora (%)', 'Zprava (%)', 'Zdola (%)'];
+const cropUI = () => {
+  const w = $('cropw'), i = it(); if (!w || !cropOn || !i || i.type !== 'icon') return;
+  w.innerHTML = `<svg id="cropv" role="img" aria-label="${t('Ořez ikony')}"></svg><p class="mute">${t('Táhni za okraje nebo rohy. Zbytek kresby se znovu přepočítá na nastavenou výšku.')}</p><div class="two">${SIDES.map((x, j) => `<label class="f">${t(x)}<input type="number" id="crop${j}" data-c="${j}" min="0" max="98" step="1"></label>`).join('')}</div><button id="uncrop">${t('Zrušit ořez')}</button>`; cropDraw();
+};
+const cropDraw = skip => {
+  const v = $('cropv'), i = it(), a = v && i && Geo.art(i); if (!v) return; if (!a) { v.innerHTML = ''; return; }
+  const c = Geo.cropOf(i) || FULL, x = c[0] * a.w, y = c[1] * a.h, w = (c[2] - c[0]) * a.w, h = (c[3] - c[1]) * a.h, box = v.getBoundingClientRect();
+  const u = 1 / Math.max(.01, Math.min((box.width - 36) / a.w, (box.height - 36) / a.h)), m = 18 * u; v.setAttribute('viewBox', `${-m} ${-m} ${a.w + 2 * m} ${a.h + 2 * m}`);
+  const hs = []; for (const hx of [0, 1, 2]) for (const hy of [0, 1, 2]) if (hx !== 1 || hy !== 1) hs.push([hx, hy]);
+  v.innerHTML = `<path d="${a.d}" fill="currentColor" fill-rule="evenodd"/><path d="M${-m} ${-m}h${a.w + 2 * m}v${a.h + 2 * m}h${-a.w - 2 * m}zM${x} ${y}v${h}h${w}v${-h}z" fill="var(--field)" fill-opacity=".78"/><rect data-h="1 1" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent" stroke="var(--btn)" stroke-width="${2 * u}" style="cursor:move"/>`
+    + hs.map(([p, q]) => { const X = x + p * w / 2, Y = y + q * h / 2; return `<rect x="${X - 5 * u}" y="${Y - 5 * u}" width="${10 * u}" height="${10 * u}" fill="var(--bg)" stroke="var(--btn)" stroke-width="${2 * u}"/><circle data-h="${p} ${q}" cx="${X}" cy="${Y}" r="${15 * u}" fill="transparent" style="cursor:${p === 1 ? 'ns' : q === 1 ? 'ew' : p === q ? 'nwse' : 'nesw'}-resize"/>`; }).join('');
+  [c[0], c[1], 1 - c[2], 1 - c[3]].forEach((n, j) => { if (j !== skip) $('crop' + j).value = Math.round(n * 1000) / 10; }); $('uncrop').disabled = !Geo.cropOf(i);
+};
+const setCrop = (c, skip) => { const i = it(); if (c.every((n, j) => Math.abs(n - FULL[j]) < 1e-4)) delete i.crop; else i.crop = c; cropDraw(skip); draw(); };
+const cropAt = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('cropv').getScreenCTM().inverse()), a = Geo.art(it()); return [p.x / a.w, p.y / a.h]; };
+const edit = () => {
+  const l = cur(), i = it(); sel = i ? i.id : null;
+  $('tabs').innerHTML = l.items.map(q => `<button data-i="${esc(q.id)}" aria-pressed="${q === i}">${q.type === 'icon' ? t('Ikona') : esc((q.text.split('\n')[0] || 'Text').slice(0, 18))}</button>`).join('');
+  if (!i) { $('ed').innerHTML = `<p class="mute">${t('Štítek je prázdný. Přidej ikonu nebo text.')}</p>`; return; }
+  $('ed').innerHTML = (i.type === 'icon'
+    ? `<div class="row"><label class="file">${t('Nahrát SVG')}<input type="file" id="svgf" accept=".svg,image/svg+xml"></label><button id="lib" aria-expanded="false">${t('Vybrat z ikon MDI')}</button><button id="crop" aria-expanded="${cropOn}">${t('Oříznout')}</button></div><div id="cropw"${cropOn ? '' : ' hidden'}></div><p class="mute">${t('SVG můžeš také přetáhnout na náhled nebo vložit jako kód přes Ctrl+V.')}</p><div id="libw" hidden style="display:grid;gap:8px"><input id="q" type="search" placeholder="${t('Hledej anglicky, třeba screw')}" aria-label="${t('Hledat ikonu')}"><div id="grid"></div></div>`
+    : `<label class="f">Text<textarea id="text" data-k="text" rows="2">${esc(i.text)}</textarea></label><div class="hv" style="grid-template-columns:minmax(0,1fr) auto"><label class="f">${t('Písmo')}<select id="font" data-k="font">${Object.keys(Geo.fonts).map(f => `<option${f === i.font ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></label><label class="file" style="align-self:end">${t('Vlastní')}<input type="file" id="fontf" accept=".ttf,.otf,.woff"></label></div>`)
+    + num('h', i.type === 'icon' ? 'Výška ikony (mm)' : 'Výška velkých písmen (mm)', i.h, 3, 48, .5)
+    + `<button id="same">${t(i.type === 'icon' ? 'Použít výšku na všechny ikony v sadě' : 'Použít výšku na stejné texty v sadě')}</button>`
+    + `<div class="row">${spotsOf().map((s, j) => `<button data-s="${j}">${t(s[0])}</button>`).join('')}</div>`
+    + `<div class="two"><label class="f">X (mm)<input type="number" id="x" data-k="x" step="0.5" value="${+i.x}"></label><label class="f">Y (mm)<input type="number" id="y" data-k="y" step="0.5" value="${+i.y}"></label></div>`
+    + num('grow', 'Zesílení (mm)', i.grow, -.5, 1.5, .05) + num('rot', 'Otočení (°)', i.rot, -180, 180, 5)
+    + (i.type === 'icon' ? num('thr', 'Barvy světlejší než tahle hodnota jsou díry (%)', i.thr, 0, 100, 1) : '')
+    + `<label class="c"><input type="checkbox" id="fit" data-k="fit"${i.fit ? ' checked' : ''}>${t('Zmenšit, když je širší než')}</label><label class="f">${t('Největší šířka (mm)')}<input type="number" id="maxW" data-k="maxW" min="5" max="150" value="${+i.maxW}"></label><button id="deli">${t('Odebrat prvek')}</button>`;
+  cropUI();
+};
+const setup = () => {
+  const st = S.st; $('lname').value = cur().name; $('mode').value = st.mode; $('depth').value = st.mode === 'raised' ? st.raise : st.depth; $('nozzle').value = st.nozzle; $('faceDown').checked = st.faceDown; [$('cb').value, $('cg').value] = cols();
+  $('dl').textContent = t(st.mode === 'raised' ? 'Výška (mm)' : 'Hloubka (mm)'); $('fdw').hidden = st.mode === 'raised';
+  $('mhint').textContent = t(st.mode === 'raised' ? 'Tiskne se lícem nahoru. Horní část štítku přesahuje spodní o 15 mm, takže potřebuje podpěry.' : st.mode === 'inlay' ? 'Lícem dolů se barvy střídají jen v prvních vrstvách a štítek nepotřebuje podpěry.' : 'Lícem dolů štítek nepotřebuje podpěry.');
+  for (const k of ['full', 'split']) $(k).setAttribute('aria-pressed', !!cur().split === (k === 'split')); tpls();
+  $('usedOnly').checked = !!st.usedOnly; $('usedw').hidden = !S.labels.some(l => l.split);
+  $('dell').disabled = S.labels.length < 2;
+};
+const all = () => { edit(); setup(); draw(); thumbs(); hist(); };
+const put = i => { cur().items.push(i); sel = i.id; edit(); draw(); commit(); };
+const setSvg = s => { let i = it(); if (!i || i.type !== 'icon') i = cur().items.find(q => q.type === 'icon'); if (!i) return put(icon(s, { x: -48.5, y: .5 })); i.svg = s; delete i.crop; sel = i.id; draw(); $('ed').querySelector('#lib') ? cropDraw() : edit(); commit(); };
+
+// ikony MDI
+const FAV = 'screwdriver hammer wrench hammer-wrench tools screw-lag screw-machine-flat-top nail nut saw-blade hand-saw pliers toolbox tape-measure ruler box-cutter content-cut battery flash cable-data usb-port power-plug power-socket-eu lightbulb led-strip-variant resistor chip expansion-card soldering-iron printer-3d printer-3d-nozzle pipe pipe-wrench water spray-bottle format-paint brush medical-bag bandage key magnet cog car-wrench bike camera headphones wifi robot needle fan link-variant hook paperclip safety-goggles'.split(' ');
+const icons = () => { const g = $('grid'); if (!g || !MD) return; const q = $('q').value.trim().toLowerCase().split(/\s+/).filter(Boolean), r = q.length ? MD.filter(m => q.every(w => m[0].includes(w) || m[1].includes(w))).sort((a, b) => b[0].startsWith(q[0]) - a[0].startsWith(q[0]) || a[0].length - b[0].length).slice(0, 150) : FAV.map(n => MD.find(m => m[0] === n)).filter(Boolean); g.innerHTML = r.map(m => `<button data-m="${esc(m[0])}" title="${esc(m[0])}" aria-label="${esc(m[0])}"><svg viewBox="0 0 24 24"><path d="${esc(m[2])}"/></svg></button>`).join('') || `<p class="mute" style="grid-column:1/-1">${t('Nic nenalezeno.')}</p>`; };
+const lib = async () => { const w = $('libw'); w.hidden = !w.hidden; $('lib').setAttribute('aria-expanded', !w.hidden); if (w.hidden) return; if (!MD) { $('grid').textContent = t('Načítám 7 188 ikon…'); try { MD = await (await fetch('mdi.json')).json(); } catch (e) { $('grid').textContent = t('Ikony se nepodařilo načíst. Zkus to znovu, nebo nahraj vlastní SVG.'); return; } } icons(); };
+
+// ovládání prvku
+const KEYS = { h: [1, 60], x: [-80, 80], y: [-30, 30], grow: [-1, 3], rot: [-180, 180], thr: [0, 100], maxW: [3, 160] };
+$('ed').addEventListener('input', e => {
+  if (e.target.dataset.c) { const j = +e.target.dataset.c, n = parseFloat(e.target.value) / 100, c = [...(Geo.cropOf(it()) || FULL)]; if (!isFinite(n)) return; c[j] = j === 0 ? Math.max(0, Math.min(c[2] - .02, n)) : j === 1 ? Math.max(0, Math.min(c[3] - .02, n)) : j === 2 ? Math.min(1, Math.max(c[0] + .02, 1 - n)) : Math.min(1, Math.max(c[1] + .02, 1 - n)); return setCrop(c, j); }
+  const k = e.target.dataset.k, i = it(); if (e.target.id === 'q') return icons(); if (!k || !i) return;
+  if (k === 'fit') i.fit = e.target.checked; else if (k === 'text' || k === 'font') { i[k] = e.target.value; if (k === 'text') { const t = $('tabs').querySelector('[aria-pressed=true]'); if (t) t.textContent = (i.text.split('\n')[0] || 'Text').slice(0, 18); } }
+  else { const v = parseFloat(e.target.value); if (!isFinite(v)) return; i[k] = Math.min(KEYS[k][1], Math.max(KEYS[k][0], v)); for (const o of [$(k), $(k + '-r')]) if (o && o !== e.target) o.value = v; if (k === 'thr') cropDraw(); }
+  draw();
+});
+$('ed').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0];
+  if (e.target.id === 'svgf' && f) setSvg(await f.text());
+  else if (e.target.id === 'fontf' && f) { try { const n = f.name.replace(/\.\w+$/, ''); Geo.addFont(n, await f.arrayBuffer()); it().font = n; edit(); draw(); say('Vlastní písmo platí do zavření stránky.'); } catch (x) { say('Písmo nejde přečíst. Zkus TTF nebo OTF.', 1); } }
+  commit();
+});
+$('ed').addEventListener('click', e => {
+  const b = e.target.closest('button'), i = it(); if (!b) return;
+  if (b.dataset.m) { setSvg(mdi(MD.find(m => m[0] === b.dataset.m)[2])); return; }
+  if (b.id === 'lib') return lib();
+  if (b.id === 'crop') { cropOn = !cropOn; b.setAttribute('aria-expanded', cropOn); $('cropw').hidden = !cropOn; return cropUI(); }
+  if (b.id === 'uncrop') { setCrop([...FULL]); return commit(); }
+  if (b.dataset.s) { const s = spotsOf()[b.dataset.s]; i.x = s[1]; i.y = s[2]; i.maxW = s[3]; }
+  else if (b.id === 'same') { const n = cur().items.filter(q => q.type === i.type).indexOf(i); for (const l of S.labels) { const a = l.items.filter(q => q.type === i.type); (i.type === 'icon' ? a : a.slice(n, n + 1)).forEach(q => q.h = i.h); } }
+  else if (b.id === 'deli') { cur().items = cur().items.filter(q => q !== i); sel = null; }
+  edit(); draw(); commit();
+});
+$('ed').addEventListener('pointerdown', e => { const h = e.target.dataset && e.target.dataset.h; if (!h || !e.target.closest('#cropv')) return; e.preventDefault(); cd = { h: h.split(' ').map(Number), c: [...(Geo.cropOf(it()) || FULL)], p: cropAt(e) }; $('cropv').setPointerCapture(e.pointerId); });
+$('ed').addEventListener('pointermove', e => {
+  if (!cd) return; const p = cropAt(e), c = [...cd.c];
+  for (const a of [0, 1]) { const m = p[a] - cd.p[a], lo = cd.c[a], hi = cd.c[a + 2], H = cd.h[a]; if (cd.h[0] === 1 && cd.h[1] === 1) { const k = Math.max(-lo, Math.min(1 - hi, m)); c[a] = lo + k; c[a + 2] = hi + k; } else if (H === 0) c[a] = Math.max(0, Math.min(hi - .02, lo + m)); else if (H === 2) c[a + 2] = Math.min(1, Math.max(lo + .02, hi + m)); }
+  setCrop(c.map(n => Math.round(n * 1000) / 1000));
+});
+for (const n of ['pointerup', 'pointercancel']) $('ed').addEventListener(n, () => { if (cd) { cd = null; commit(); } });
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) { sel = b.dataset.i; edit(); draw(); } };
+$('addi').onclick = () => put(icon(START, { x: 48.5, y: .5 })); $('addt').onclick = () => put(text('TEXT', { x: 48.5, y: -11, h: 7, maxW: 46 }));
+
+// přetahování v náhledu
+let drag = null; const mm = e => { const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('view').getScreenCTM().inverse()); return [p.x, -p.y]; };
+$('view').addEventListener('pointerdown', e => { const r = e.target.closest('.it'); if (!r) return; sel = r.dataset.i; edit(); const i = it(), p = mm(e); drag = { i, dx: i.x - p[0], dy: i.y - p[1] }; $('view').setPointerCapture(e.pointerId); draw(); });
+$('view').addEventListener('pointermove', e => { if (!drag) return; const p = mm(e), sn = (v, a) => { for (const t of a) if (Math.abs(v - t) < 1) return t; return Math.round(v * 10) / 10; }; drag.i.x = sn(p[0] + drag.dx, cur().split ? [-48.5, -37.5, 37.5, 48.5] : [-48.5, 0, 48.5]); drag.i.y = sn(p[1] + drag.dy, [.5, 11, -11]); if ($('x')) { $('x').value = drag.i.x; $('y').value = drag.i.y; } draw(); });
+for (const n of ['pointerup', 'pointercancel']) $('view').addEventListener(n, () => { if (drag) { drag = null; commit(); } });
+addEventListener('keydown', e => {
+  const inp = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName); if ((e.ctrlKey || e.metaKey) && !inp && /^[zy]$/i.test(e.key)) { e.preventDefault(); return e.shiftKey || /y/i.test(e.key) ? jump(future, past) : jump(past, future); }
+  const m = { ArrowLeft: [-.5, 0], ArrowRight: [.5, 0], ArrowUp: [0, .5], ArrowDown: [0, -.5] }[e.key], i = it(); if (m && i && !inp) { e.preventDefault(); i.x += m[0]; i.y += m[1]; $('x').value = i.x; $('y').value = i.y; draw(); clearTimeout(drag0); drag0 = setTimeout(commit, 400); }
+}); let drag0;
+$('undo').onclick = () => jump(past, future); $('redo').onclick = () => jump(future, past);
+addEventListener('paste', e => { const t = e.clipboardData && e.clipboardData.getData('text'); if (t && /<svg[\s>]/i.test(t)) { e.preventDefault(); setSvg(t.slice(t.search(/<svg[\s>]/i))); } });
+const isSvg = f => /svg/i.test(f.type) || /\.svg$/i.test(f.name);
+addEventListener('dragover', e => { e.preventDefault(); $('stage').classList.add('drop'); }); addEventListener('dragleave', e => { if (!e.relatedTarget) $('stage').classList.remove('drop'); });
+addEventListener('drop', async e => { e.preventDefault(); $('stage').classList.remove('drop'); const f = [...e.dataTransfer.files].filter(isSvg); if (f.length === 1) setSvg(await f[0].text()); else if (f.length) many(f); else say('Sem patří soubory SVG.', 1); });
+
+// štítky
+const copy = l => { const c = clone(l); c.id = nid(); c.items.forEach(i => i.id = nid()); return c; };
+const many = async fs => { const base = clone(cur()); for (const f of fs) { const l = copy(base), n = f.name.replace(/\.svg$/i, '').replace(/[-_]+/g, ' ').trim(), s = await f.text(), i = l.items.find(q => q.type === 'icon'), t = l.items.find(q => q.type === 'text'); l.name = n; if (i) { i.svg = s; delete i.crop; } else l.items.unshift(icon(s, { x: -48.5, y: .5 })); if (t) t.text = n.toLocaleUpperCase('cs'); S.labels.push(l); S.cur = l.id; } sel = null; all(); commit(); };
+$('multi').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) await many(f); };
+$('labels').onclick = e => { const b = e.target.closest('button'); if (b) { S.cur = b.dataset.l; sel = null; all(); store(); last = JSON.stringify(S); $('labels').querySelector('[aria-pressed=true]').focus(); } };
+$('addl').onclick = () => { const l = copy(cur()), x = l.items.find(q => q.type === 'text'); l.name = t('Nový štítek'); if (x) x.text = t('NOVÝ'); S.labels.push(l); S.cur = l.id; sel = null; all(); commit(); };
+$('dup').onclick = () => { const l = copy(cur()); l.name += t(' kopie'); S.labels.splice(S.labels.indexOf(cur()) + 1, 0, l); S.cur = l.id; sel = null; all(); commit(); };
+$('dell').onclick = () => { const k = S.labels.indexOf(cur()); S.labels.splice(k, 1); S.cur = S.labels[Math.max(0, k - 1)].id; sel = null; all(); commit(); say('Štítek je smazaný. Vrátíš ho tlačítkem Zpět.'); };
+// při přepnutí na dělenou desku odsuň prvky z mezery do jejich půlky, při návratu je vrať, pokud se s nimi mezitím nehýbalo
+const setSplit = on => {
+  const l = cur(); if (!!l.split === on) return; if (on) l.split = true; else delete l.split;
+  for (const i of l.items) {
+    if (!on) { if (i.was && i.was.nx === i.x && i.was.nw === i.maxW) { i.x = i.was.x; i.maxW = i.was.maxW; } delete i.was; continue; }
+    let b = Geo.item(i).b; if (!b) continue; const m = Geo.GAP + .6, s = i.x < 0 ? -1 : 1, near = () => (s > 0 ? b.x0 : -b.x1) / Geo.S; if (near() >= m) continue;
+    const was = { x: i.x, maxW: i.maxW }; if ((b.x1 - b.x0) / Geo.S > 72 - m && i.fit) { i.maxW = Math.min(i.maxW, 68); b = Geo.item(i).b; }
+    i.x = Math.round((i.x + s * (m - near())) * 10 + s * .5) / 10; i.was = { ...was, nx: i.x, nw: i.maxW };
+  }
+  all(); commit();
+};
+$('full').onclick = () => setSplit(false); $('split').onclick = () => setSplit(true);
+$('lname').oninput = e => { cur().name = e.target.value; }; $('lname').onchange = commit;
+const tpls = () => { $('tpl').innerHTML = tplOf().map((x, j) => `<button data-t="${j}">${t(x[0])}</button>`).join(''); };
+$('tpl').onclick = e => { const b = e.target.closest('button'); if (!b) return; const l = cur(), pool = { icon: l.items.filter(i => i.type === 'icon'), text: l.items.filter(i => i.type === 'text') }, first = pool.icon[0]; l.items = tplOf()[b.dataset.t][1].map(([k, o], j) => Object.assign(pool[k].shift() || (k === 'icon' ? icon(first ? first.svg : START) : text(j ? t('popis') : 'TEXT')), o, { rot: 0 })); sel = null; edit(); draw(); commit(); };
+
+// tisk
+$('mode').onchange = e => { S.st.mode = e.target.value; setup(); draw(); commit(); };
+$('depth').oninput = e => { const v = parseFloat(e.target.value); if (v > 0) { S.st[S.st.mode === 'raised' ? 'raise' : 'depth'] = Math.min(S.st.mode === 'raised' ? 3 : 1.4, Math.max(.1, v)); if (is3) draw(); } }; $('depth').onchange = () => { setup(); commit(); };
+$('nozzle').onchange = e => { S.st.nozzle = +e.target.value; draw(); commit(); }; $('usedOnly').onchange = e => { S.st.usedOnly = e.target.checked; draw(); commit(); }; $('faceDown').onchange = e => { S.st.faceDown = e.target.checked; commit(); };
+for (const c of ['cb', 'cg']) { $(c).oninput = e => { S.st[c] = e.target.value; draw(); }; $(c).onchange = commit; }
+
+// 3D
+let R = null; const geom = m => { const g = new THREE.BufferGeometry(), a = new Float32Array(m.f.length * 9); let n = 0; for (const f of m.f) for (const j of f) for (const c of m.v[j]) a[n++] = c; g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.computeVertexNormals(); return g; };
+const init3 = () => { const el = $('three'), r = new THREE.WebGLRenderer({ antialias: true, alpha: true }), sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 2, 1, 2000); r.setPixelRatio(Math.min(2, devicePixelRatio)); el.append(r.domElement); cam.position.set(-40, -120, 210); const oc = new THREE.OrbitControls(cam, r.domElement), li = new THREE.DirectionalLight(0xffffff, .75); li.position.set(-.5, .6, 1); cam.add(li); sc.add(cam, new THREE.AmbientLight(0xffffff, .55)); const grp = new THREE.Group(); sc.add(grp); const go = () => r.render(sc, cam); oc.addEventListener('change', go); const fit = () => { const w = el.clientWidth, h = el.clientHeight; if (!w) return; r.setSize(w, h); cam.aspect = w / h; cam.fov = Math.min(70, Math.max(26, 60 / cam.aspect)); cam.updateProjectionMatrix(); go(); }, ro = new ResizeObserver(fit); ro.observe(el); R = { grp, go, fit }; };
+const build3 = () => { if (!R) init3(); const { body, gfx } = Geo.meshes(G.g, S.st, cur().split), [b, g] = cols(); R.grp.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); R.grp.clear(); R.grp.add(new THREE.Mesh(geom(body), new THREE.MeshLambertMaterial({ color: b }))); if (gfx) R.grp.add(new THREE.Mesh(geom(gfx), new THREE.MeshLambertMaterial({ color: g, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }))); R.go(); };
+const mode3 = on => { is3 = on; $('three').hidden = !on; $('view').style.display = on ? 'none' : ''; $('v2').setAttribute('aria-pressed', !on); $('v3').setAttribute('aria-pressed', on); if (on) { try { build3(); R.fit(); say('Tažením otáčíš, kolečkem přibližuješ.'); } catch (e) { mode3(false); say('3D náhled v tomhle prohlížeči nejde spustit. Export funguje dál.', 1); } } else draw(); };
+$('v2').onclick = () => mode3(false); $('v3').onclick = () => mode3(true);
+
+// stažení
+const slug = s => (s || 'stitek').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || 'stitek';
+const save = (filename, data) => { Dilna.save(filename, data); say(t('Uloženo: ') + filename); };
+const mesh = l => ({ name: l.name || t('Štítek'), ...Geo.meshes(Geo.label(l, S.st.nozzle).g, S.st, l.split) }), blob = u => new Blob([u]);
+$('save3').onclick = () => save(t('stitek-') + slug(cur().name) + '.3mf', blob(Geo.mf([mesh(cur())], S.st, [t('Tělo'), t('Grafika')])));
+$('dall').onclick = () => save(t('stitky-lboxx-mini') + '.3mf', blob(Geo.mf(S.labels.map(mesh), S.st, [t('Tělo'), t('Grafika')])));
+$('dstl').onclick = () => { const m = mesh(cur()), n = slug(cur().name), f = { [n + t('-telo.stl')]: Geo.stl(m.body, S.st) }; if (m.gfx) f[n + t('-grafika.stl')] = Geo.stl(m.gfx, S.st); save(t('stitek-') + n + '-stl.zip', blob(fflate.zipSync(f))); };
+$('dsvg').onclick = () => G.g.length ? save(t('stitek-') + slug(cur().name) + '.svg', Geo.svg(G.g)) : say('Na štítku zatím nic není.', 1);
+$('bk').onclick = () => save(t('stitky-lboxx-mini') + t('-zaloha') + '.json', JSON.stringify(S, null, 1));
+$('ld').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const s = JSON.parse(await f.text()); if (!valid(s)) throw 0; s.st = { ...fresh().st, ...s.st }; S = s; sel = null; all(); commit(); say('Záloha je načtená.'); } catch (x) { say('Tohle není záloha štítků.', 1); } };
+for (const k of ['cs', 'en']) $(k).onclick = () => setLang(k);
+setLang(lang);
+// soubory puštěné do launcheru: každé SVG dostane nový štítek, uložené štítky se nepřepisují
+Dilna.take().then(f => { f = f.filter(isSvg); if (f.length) many(f); });
+}
+</script></body></html>

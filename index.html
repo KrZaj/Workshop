@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dílna</title>
+<meta name="description" content="Workshop: browser tools for 3D printing and making. Nothing to install, files stay on your device.">
+<meta name="theme-color" content="#1d4ed8">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="shared/fonts/fonts.css">
+<script src="shared/dilna.js"></script>
+<style>
+:root{color-scheme:light dark;--wall:light-dark(#1d4ed8,#122a6b);--dot:light-dark(#1a45c0,#0e2258);--on:#fff;--box:light-dark(#e6eaf1,#2b3242);--lid:light-dark(#f4f6fa,#363e51);--ink:light-dark(#10131a,#f1f4fa);--mute:light-dark(#434b5a,#b9c2d3);--edge:light-dark(#b9c2d1,#1a2030);--latch:#ffd02e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--wall) radial-gradient(circle,var(--dot) 3px,transparent 3.5px) 0 0/32px 32px;color:var(--on);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}p{margin:0}
+button,.pick{font:inherit;font-weight:600;color:inherit;min-height:44px;padding:8px 16px;border:2px solid currentColor;border-radius:8px;background:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+a{color:inherit;text-underline-offset:3px}:focus-visible,.pick:focus-within{outline:3px solid var(--latch);outline-offset:3px}
+[hidden]{display:none!important}
+header,main,footer{width:100%;max-width:1240px;margin:0 auto;padding-inline:24px}
+@media(max-width:600px){header,main,footer{padding-inline:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px 32px;padding-block:32px 28px}
+h1{font-size:52px}header p{font-size:19px;max-width:62ch;margin-top:6px}
+.lang{display:flex}.lang button{border-radius:8px 0 0 8px;padding-inline:14px}.lang button+button{border-radius:0 8px 8px 0;margin-left:-2px}.lang [aria-pressed=true]{background:#fff;border-color:#fff;color:#1d3fa8}
+#drop{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:16px 20px;border:2px dashed #ffffffb0;border-radius:12px;background:var(--wall)}
+#drop p{flex:1 1 300px}#drop b{font-size:19px;font-weight:600;display:block}
+.pick{background:#fff;color:#1d3fa8;border-color:#fff;position:relative}.pick input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer;font-size:0}
+.over #drop{background:#fff;color:#1d3fa8;border-color:var(--latch);border-style:solid}.over .pick{background:#1d3fa8;color:#fff}
+#msg{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#q{width:100%;min-height:48px;margin-top:20px;padding:8px 14px;border:0;border-radius:8px;background:var(--lid);color:var(--ink);font:inherit}
+</style>
+<header>
+  <div><h1 id="title">Dílna</h1><p id="tag"></p></div>
+  <div class="lang" role="group" aria-label="Jazyk / Language"><button data-l="cs" lang="cs" aria-label="Čeština">CZ</button><button data-l="en" lang="en" aria-label="English">EN</button></div>
+</header>
+<main>
+<section id="drop">
+  <p><b id="dt"></b><span id="de"></span></p>
+  <label class="pick"><span id="dp"></span><input type="file" id="file" multiple></label>
+  <div id="msg" role="status" hidden></div>
+</section>
+<input type="search" id="q" hidden>
+<style>
+#rack{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:64px 28px;padding-block:52px 56px;list-style:none;margin:0;padding-inline:0}
+#rack li{display:grid}
+.box{position:relative;display:flex;flex-direction:column;color:var(--ink);text-decoration:none;filter:drop-shadow(0 10px 0 #0000002e)}
+.lid{position:relative;z-index:1;background:var(--lid);border-radius:14px 14px 0 0;padding:20px 18px 24px;border-bottom:3px solid var(--edge);transition:transform .16s}
+.lid::before{content:"";position:absolute;left:50%;bottom:100%;width:112px;height:22px;margin-left:-56px;border:9px solid var(--lid);border-bottom:0;border-radius:14px 14px 0 0}
+.plate{display:grid;grid-template-columns:84px minmax(0,1fr);min-height:84px;border-radius:8px;overflow:hidden;background:#fff;color:#10131a}
+.plate span{background:var(--c);display:grid;place-items:center}.plate img{width:58px;height:58px;display:block}
+.plate h2{font-size:28px;align-self:center;padding:8px 14px;text-wrap:balance}
+.tub{flex:1;background:var(--box);border-radius:0 0 14px 14px;padding:30px 20px 20px;display:flex;flex-direction:column;gap:14px;color:var(--mute)}
+.tub small{margin-top:auto;font-size:15px;font-weight:600;color:var(--ink)}
+.box::before,.box::after{content:"";position:absolute;z-index:2;top:var(--seam,126px);width:34px;height:34px;border-radius:5px;background:var(--latch);border:solid #0000002b;border-width:0 0 5px}
+.box::before{left:34px}.box::after{right:34px}
+a.box:hover .lid{transform:translateY(-7px)}
+li:has(.free){grid-column:1/-1}.free{border:3px dashed #ffffff8c;border-radius:14px;padding:20px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;text-decoration:none}.free p{flex:1 1 260px}
+.free h2{font-size:28px}.free span{text-decoration:underline;font-weight:600}.free:hover{border-color:#fff}
+footer{margin-top:auto;padding-block:20px 28px;display:flex;flex-wrap:wrap;gap:8px 28px;justify-content:space-between}
+</style>
+<ul id="rack"></ul>
+</main>
+<footer><p id="priv"></p><p><a id="gh" hidden>GitHub</a></p></footer>
+<script>
+{
+const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const TX = {
+  cs: { dt: 'Pusť sem soubor', de: 'Otevře se v nástroji, který si s ním poradí: ', dp: 'Vybrat soubor', priv: 'Všechno se počítá v tvém prohlížeči. Soubory nikam neodcházejí.', opens: 'Otevře ', none: 'Na soubory {x} tu zatím nástroj není.', which: 'V čem ho otevřít?', free: 'Volné místo', freeT: 'Dílna se dá rozšířit o další nástroje.', how: 'Jak přidat vlastní', q: 'Hledat nástroj', err: 'Seznam nástrojů se nenačetl. Stránka musí běžet přes webový server, otevření z disku nestačí.' },
+  en: { dt: 'Drop a file here', de: 'It opens in the tool that can handle it: ', dp: 'Choose a file', priv: 'Everything runs in your browser. Your files are not uploaded anywhere.', opens: 'Opens ', none: 'There is no tool for {x} files yet.', which: 'Open it in which tool?', free: 'Free slot', freeT: 'There is room for more tools.', how: 'How to add your own', q: 'Search tools', err: 'The list of tools did not load. The page has to run on a web server, opening it from disk is not enough.' }
+};
+let D = null, failed = false, pending = [];
+const t = k => TX[Dilna.lang][k], L = o => typeof o === 'string' ? o : o ? o[Dilna.lang] || o.en || o.cs || '' : '';
+const up = a => (a || []).map(x => x.toUpperCase()).join(', ');
+// adresa repozitáře: z apps.json, nebo se pozná z adresy na GitHub Pages
+const repo = () => {
+  if (D && D.repo) return D.repo;
+  const m = location.hostname.match(/^([\w-]+)\.github\.io$/i); if (!m) return '';
+  const p = location.pathname.split('/')[1]; return `https://github.com/${m[1]}/${p && !/\.html$/.test(p) ? p : location.hostname}`;
+};
+const ask = (html) => { $('msg').innerHTML = html; $('msg').hidden = !html; };
+const rack = () => {
+  const q = $('q').value.trim().toLowerCase(), r = repo();
+  const list = D.apps.filter(a => [L(a.name), L(a.text), up(a.opens)].join(' ').toLowerCase().includes(q));
+  $('rack').innerHTML = list.map(a => `<li><a class="box" href="${esc(a.path)}" style="--c:${esc(a.color || '#ffd02e')}">
+    <div class="lid"><div class="plate"><span><img src="${esc(a.icon || a.path + 'icon.svg')}" alt=""></span><h2>${esc(L(a.name))}</h2></div></div>
+    <div class="tub"><p>${esc(L(a.text))}</p>${a.opens && a.opens.length ? `<small>${t('opens')}${esc(up(a.opens))}</small>` : ''}</div></a></li>`).join('')
+    + (q ? '' : `<li><a class="free" href="${esc(r ? r + '#readme' : 'README.md')}"><h2>${t('free')}</h2><p>${t('freeT')}</p><span>${t('how')}</span></a></li>`);
+  // spony sedí na spáře mezi víkem a krabicí, ať je název na jeden řádek nebo na tři
+  for (const b of document.querySelectorAll('.box')) ro.observe(b.firstElementChild);
+};
+const ro = new ResizeObserver(es => { for (const e of es) e.target.parentElement.style.setProperty('--seam', e.target.offsetHeight - 17 + 'px'); });
+const draw = () => {
+  document.documentElement.lang = Dilna.lang;
+  for (const b of document.querySelectorAll('.lang button')) b.setAttribute('aria-pressed', b.dataset.l === Dilna.lang);
+  $('dt').textContent = t('dt'); $('dp').textContent = t('dp'); $('priv').textContent = t('priv'); $('q').placeholder = t('q'); $('q').setAttribute('aria-label', t('q'));
+  if (failed) { $('drop').hidden = false; ask(`<b>${t('err')}</b>`); return; }
+  if (!D) return;
+  document.title = $('title').textContent = L(D.title); $('tag').textContent = L(D.tagline);
+  const all = [...new Set(D.apps.flatMap(a => a.opens || []))];
+  $('drop').hidden = !all.length; $('de').textContent = t('de') + up(all) + '.'; $('file').accept = all.map(x => '.' + x).join(',');
+  $('q').hidden = D.apps.length < 7;
+  const r = repo(); $('gh').hidden = !r; if (r) $('gh').href = r;
+  ask(''); rack();
+};
+const give = files => {
+  files = [...files]; if (!files.length || !D) return;
+  const ext = [...new Set(files.map(f => (f.name.match(/\.([^.]+)$/) || [, '?'])[1].toLowerCase()))];
+  const can = D.apps.filter(a => (a.opens || []).some(x => ext.includes(x)));
+  if (!can.length) return ask(`<b>${esc(t('none').replace('{x}', up(ext)))}</b>`);
+  if (can.length === 1) return Dilna.open(can[0].path, files);
+  pending = files; ask(`<b>${t('which')}</b>` + can.map(a => `<button data-p="${esc(a.path)}">${esc(L(a.name))}</button>`).join(''));
+};
+$('msg').onclick = e => { const p = e.target.dataset.p; if (p) Dilna.open(p, pending); };
+$('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; give(f); };
+$('q').oninput = rack;
+document.querySelector('.lang').onclick = e => { const l = e.target.dataset.l; if (l) { Dilna.setLang(l); draw(); } };
+addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('over'); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('over'); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('over'); give(e.dataTransfer.files); });
+draw();
+fetch('apps.json').then(r => { if (!r.ok) throw 0; return r.json(); }).then(d => { D = d; }).catch(() => { failed = true; }).finally(draw);
+}
+</script>
+</body>
+</html>

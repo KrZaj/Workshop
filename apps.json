@@ -1,0 +1,40 @@
+{
+  "title": { "cs": "Dílna", "en": "Workshop" },
+  "tagline": {
+    "cs": "Nástroje pro 3D tisk a kutění, které běží přímo v prohlížeči.",
+    "en": "Tools for 3D printing and making that run right in your browser."
+  },
+  "repo": "",
+  "apps": [
+    {
+      "path": "apps/stl-step/",
+      "color": "#ff5a1f",
+      "name": { "cs": "STL a SCAD na STEP", "en": "STL and SCAD to STEP" },
+      "text": {
+        "cs": "Z trojúhelníkové sítě pozná roviny, díry, válce a zaoblení a uloží STEP, se kterým jde v CADu dál pracovat.",
+        "en": "Finds planes, holes, cylinders and fillets in a triangle mesh and saves a STEP you can keep working on in CAD."
+      },
+      "opens": ["stl", "3mf", "obj", "scad", "zip"]
+    },
+    {
+      "path": "apps/lboxx-labels/",
+      "color": "#ffd02e",
+      "name": { "cs": "Štítky na L-BOXX mini", "en": "L-BOXX mini labels" },
+      "text": {
+        "cs": "Z ikony a textu udělá štítek k vytištění. Dvoubarevné 3MF, STL nebo SVG, jednotlivě i po celých sadách.",
+        "en": "Turns an icon and text into a printable label. Two-color 3MF, STL or SVG, one by one or as a whole set."
+      },
+      "opens": ["svg"]
+    },
+    {
+      "path": "apps/switch-plates/",
+      "color": "#8fd0ff",
+      "name": "Switch Plate Icons",
+      "text": {
+        "cs": "Kryty vypínačů IKEA STYRBAR a RODRET s vlastními ikonami. Zkontroluje je pro trysku a uloží 3MF, STL, STEP, DXF nebo SVG.",
+        "en": "IKEA STYRBAR and RODRET face plates with your own icons. Checks them for your nozzle and saves 3MF, STL, STEP, DXF or SVG."
+      },
+      "opens": ["svg"]
+    }
+  ]
+}
